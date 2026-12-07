@@ -1,8 +1,11 @@
 ﻿"use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { Service } from "@/lib/types";
 import { popularAirports } from "@/lib/data/airports";
 import type { FlightOption, FlightTripType } from "@/lib/types/travel-search";
+import { InquiryForm } from "@/components/ui/InquiryForm";
+import styles from "./flight-search-form.module.css";
 
 type SearchResponse = {
   results?: FlightOption[];
@@ -20,6 +23,14 @@ type NearbyFare = {
 };
 
 type NearbyResponse = { fares?: NearbyFare[]; error?: string };
+
+type InquirySelection = {
+  id: string;
+  destination: string;
+  date: string;
+  summary: string;
+  details: string;
+};
 
 function todayInEgypt(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -58,6 +69,43 @@ function airportName(code: string): string {
   return popularAirports.find((airport) => airport.code === code)?.city ?? code;
 }
 
+function dateOnly(value: string | undefined): string {
+  return value?.match(/^\d{4}-\d{2}-\d{2}/)?.[0] ?? "";
+}
+
+function formatInquiryLeg(label: string, leg: FlightOption["outbound"]): string {
+  const first = leg.segments[0];
+  const last = leg.segments.at(-1);
+  if (!first || !last) return `${label}: ${leg.carrier}`;
+  const flightNumbers = leg.segments.map((segment) => segment.flightNumber).filter(Boolean).join("، ");
+  const departure = splitDateTime(first.departureTime);
+  const arrival = splitDateTime(last.arrivalTime);
+  return `${label}: ${leg.carrier}${flightNumbers ? ` (${flightNumbers})` : ""}؛ ${first.departureAirport} ${departure.date} ${departure.time} ← ${last.arrivalAirport} ${arrival.date} ${arrival.time}`;
+}
+
+function createFlightSelection(flight: FlightOption, index: number): InquirySelection {
+  const first = flight.outbound.segments[0];
+  const last = flight.outbound.segments.at(-1);
+  const origin = first?.departureAirport ?? "—";
+  const destination = last?.arrivalAirport ?? "—";
+  const details = [
+    `شركة الطيران: ${flight.outbound.carrier}`,
+    `رقم العرض: ${flight.id || index + 1}`,
+    formatInquiryLeg("الذهاب", flight.outbound),
+    ...(flight.inbound ? [formatInquiryLeg("العودة", flight.inbound)] : []),
+    `السعر الظاهر للمسافر: ${formatCurrency(flight.amount, flight.currency)}`,
+    `حالة السعر: ${flight.priceStatus === "verified" ? "موثق وقت البحث" : "استرشادي"}`,
+    `درجة السفر: ${flight.cabinClass === "economy" ? "اقتصادية" : flight.cabinClass}`,
+  ].join("\n");
+  return {
+    id: `flight-${flight.id || index}`,
+    destination: `${origin} → ${destination}`,
+    date: dateOnly(first?.departureTime),
+    summary: `${flight.outbound.carrier} · ${origin} إلى ${destination} · ${formatCurrency(flight.amount, flight.currency)}`,
+    details,
+  };
+}
+
 function FlightLegSummary({ label, leg }: { label: string; leg: FlightOption["outbound"] }) {
   const first = leg.segments[0];
   const last = leg.segments.at(-1);
@@ -93,7 +141,7 @@ function FlightLegSummary({ label, leg }: { label: string; leg: FlightOption["ou
   );
 }
 
-export function FlightSearchForm() {
+export function FlightSearchForm({ service }: { service: Pick<Service, "slug" | "title"> }) {
   const [tripType, setTripType] = useState<FlightTripType>("round-trip");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -103,6 +151,7 @@ export function FlightSearchForm() {
   const [nearbyFares, setNearbyFares] = useState<NearbyFare[]>([]);
   const [isLoadingNearby, setIsLoadingNearby] = useState(true);
   const [nearbyError, setNearbyError] = useState("");
+  const [selectedInquiry, setSelectedInquiry] = useState<InquirySelection | null>(null);
   const [origin, setOrigin] = useState("CAI");
   const [destination, setDestination] = useState("JED");
   const [departureDate, setDepartureDate] = useState("");
@@ -133,7 +182,20 @@ export function FlightSearchForm() {
     setDestination(fare.destination);
     setDepartureDate(fare.departureDate);
     setTripType("one-way");
-    searchFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setSelectedInquiry({
+      id: `nearby-${fare.origin}-${fare.destination}-${fare.departureDate}`,
+      destination: `${airportName(fare.origin)} (${fare.origin}) → ${airportName(fare.destination)} (${fare.destination})`,
+      date: fare.departureDate,
+      summary: `${airportName(fare.origin)} إلى ${airportName(fare.destination)} · ${formatCurrency(fare.amount, fare.currency)} (سعر استرشادي)`,
+      details: [
+        "استفسار عن سعر رحلة قريبة (لا يمثل تذكرة أو رحلة مؤكدة)",
+        `المسار: ${airportName(fare.origin)} (${fare.origin}) → ${airportName(fare.destination)} (${fare.destination})`,
+        `تاريخ المغادرة: ${fare.departureDate}`,
+        `السعر الظاهر للمسافر: ${formatCurrency(fare.amount, fare.currency)}`,
+        `حالة السعر: ${fare.priceStatus === "verified" ? "موثق وقت البحث" : "استرشادي"}`,
+      ].join("\n"),
+    });
+    document.getElementById("flight-inquiry-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
   async function searchFlights(event: FormEvent<HTMLFormElement>) {
@@ -142,6 +204,7 @@ export function FlightSearchForm() {
     setError("");
     setResults([]);
     setHasSearched(false);
+    setSelectedInquiry(null);
 
     const formData = new FormData(event.currentTarget);
     const search = {
@@ -173,7 +236,7 @@ export function FlightSearchForm() {
   }
 
   return (
-    <div className="live-search">
+    <div className={`live-search ${styles.workspace}`}>
       <form ref={searchFormRef} className="live-search-form" onSubmit={searchFlights}>
         <div className="trip-type-control" role="group" aria-label="نوع الرحلة">
           <button type="button" aria-pressed={tripType === "round-trip"} onClick={() => setTripType("round-trip")}>ذهاب وعودة</button>
@@ -227,6 +290,28 @@ export function FlightSearchForm() {
         <p className="live-search-note">الأسعار استرشادية وقت البحث وقد تتغير قبل إتمام الحجز.</p>
       </form>
 
+      <div className={styles.columns}>
+      <aside className={styles.inquiryColumn} id="flight-inquiry-form" aria-labelledby="flight-inquiry-title">
+        <span className="hotel-search-eyebrow">استفسار الطيران</span>
+        <h3 id="flight-inquiry-title">تابع الرحلة مع فريق سفاري</h3>
+        <p>اختار رحلة من النتائج ليرتبط استفسارك بتفاصيلها، أو أرسل استفسارًا عامًا عن مسارك.</p>
+        {selectedInquiry && <div className={styles.selectedFlight}>
+          <strong>الرحلة المختارة</strong>
+          <span>{selectedInquiry.summary}</span>
+          <button type="button" onClick={() => setSelectedInquiry(null)}>إلغاء الاختيار</button>
+        </div>}
+        <InquiryForm
+          key={selectedInquiry?.id ?? "general-flight-inquiry"}
+          service={service}
+          flightInquiry={selectedInquiry ? {
+            details: selectedInquiry.details,
+            destination: selectedInquiry.destination,
+            date: selectedInquiry.date,
+          } : undefined}
+        />
+      </aside>
+
+      <section className={styles.resultsColumn} aria-label="الرحلات المتاحة">
       <section className="nearby-flight-section" aria-label="أقرب أسعار الرحلات إلى السعودية">
         <div className="nearby-flight-heading">
           <span className="hotel-search-eyebrow">رحلات قريبة من موعدك</span>
@@ -244,7 +329,7 @@ export function FlightSearchForm() {
                 <time dateTime={fare.departureDate}>{new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${fare.departureDate}T12:00:00Z`))}</time>
                 <strong>{formatCurrency(fare.amount, fare.currency)}</strong>
                 <small>للمسافر · اتجاه واحد · {fare.priceStatus === "verified" ? "سعر موثق وقت البحث" : "سعر استرشادي"}</small>
-                <button className="nearby-flight-select" type="button" onClick={() => chooseNearbyFare(fare)}>اعرض تفاصيل الرحلة <span aria-hidden="true">←</span></button>
+                <button className="nearby-flight-select" type="button" onClick={() => chooseNearbyFare(fare)}>استفسر عن هذا السعر <span aria-hidden="true">←</span></button>
               </article>
             ))}
           </div>
@@ -274,11 +359,18 @@ export function FlightSearchForm() {
                   {flight.priceStatus === "verified" ? "سعر موثق وقت البحث" : "سعر استرشادي"}
                 </span>
                 <small className="flight-cabin-class">{flight.cabinClass === "economy" ? "الدرجة الاقتصادية" : flight.cabinClass}</small>
+                <button className="flight-inquiry-button" type="button" onClick={() => {
+                  setSelectedInquiry(createFlightSelection(flight, index));
+                  document.getElementById("flight-inquiry-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                }}>استفسر عن الرحلة</button>
               </div>
             </article>
           ))}
         </section>
       )}
+      {!isLoading && !error && !hasSearched && results.length === 0 && <p className="search-feedback">اختر مواعيدك وابحث، أو استفسر عن أحد الأسعار القريبة الظاهرة هنا.</p>}
+      </section>
+      </div>
     </div>
   );
 }

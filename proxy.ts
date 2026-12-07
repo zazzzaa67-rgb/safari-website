@@ -4,6 +4,11 @@ import { getSupabasePublicConfig } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
+  const pathname = request.nextUrl.pathname;
+  const sessionPaths = ["/admin", "/platform", "/login", "/platform-login", "/api/admin", "/auth"];
+  const needsSessionRefresh = sessionPaths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+  if (!needsSessionRefresh) return response;
+
   const config = getSupabasePublicConfig();
   if (!config) return response;
 

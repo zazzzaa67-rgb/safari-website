@@ -53,7 +53,12 @@ export async function POST(request: NextRequest) {
   const packageId = cleanText(payload.package_id, 36);
   const destination = cleanText(payload.requested_destination, 180);
   const travelDate = cleanText(payload.travel_date, 10);
-  const message = cleanText(payload.message, 5000);
+  const customerMessage = cleanText(payload.message, 3500);
+  const flightDetails = cleanText(payload.flight_details, 1400);
+  const message = [
+    customerMessage,
+    flightDetails ? `تفاصيل الرحلة محل الاستفسار:\n${flightDetails}` : "",
+  ].filter(Boolean).join("\n\n").slice(0, 5000);
   const travelerCount = payload.traveler_count === "" || payload.traveler_count == null
     ? null
     : Number(payload.traveler_count);

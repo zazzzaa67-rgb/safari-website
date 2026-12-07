@@ -218,7 +218,7 @@ export async function getPublicDestinations(): Promise<Destination[]> {
   }
 }
 
-export async function getPublicService(slug: string): Promise<Service | undefined> {
+export const getPublicService = cache(async (slug: string): Promise<Service | undefined> => {
   if (slug === "international-tourism") return undefined;
   const tenant = await currentTenant();
   if (!tenant) return getServiceBySlug(slug);
@@ -245,7 +245,7 @@ export async function getPublicService(slug: string): Promise<Service | undefine
   } catch {
     return getServiceBySlug(slug);
   }
-}
+});
 
 export async function getPublicPackageBySlug(slug: string) {
   const tenant = await currentTenant();

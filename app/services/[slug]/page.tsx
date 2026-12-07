@@ -72,7 +72,25 @@ export default async function ServicePage({ params }: ServicePageProps) {
 
         {packageTypes && <ServiceProgramsSection title={service.title} packages={servicePackages} />}
 
-        <section className="section service-detail-section">
+        {isFlightService ? <section className="section flight-service-section" id="service-inquiry">
+          <div className="container">
+            <article className="service-detail-copy flight-service-copy">
+              <span className="eyebrow">رحلة أوضح من أول خطوة</span>
+              <h2>خلّينا نرتب تفاصيل الطيران معك</h2>
+              <p>{service.details}</p>
+              <ul className="service-highlights">
+                {service.highlights.map((highlight) => <li key={highlight}>{highlight}</li>)}
+              </ul>
+              <p className="service-confirmation-note">الأسعار والتوفر استرشاديان حتى تأكيد التفاصيل من الجهة المقدمة للخدمة.</p>
+            </article>
+            <section className="service-inquiry-card flight-search-shell" aria-labelledby="service-inquiry-title">
+              <span className="eyebrow">بحث مباشر</span>
+              <h2 id="service-inquiry-title">ابحث عن رحلتك وسعرها</h2>
+              <p>اختار تفاصيل السفر لعرض الأسعار، ثم اختر رحلة لو عايز استفسارك يوصل لفريق سفاري مرتبطًا بها.</p>
+              <FlightSearchForm service={service} />
+            </section>
+          </div>
+        </section> : <section className="section service-detail-section">
           <div className="container service-detail-layout">
             <article className="service-detail-copy reveal-on-scroll">
               <span className="eyebrow">رحلة أوضح من أول خطوة</span>
@@ -96,16 +114,14 @@ export default async function ServicePage({ params }: ServicePageProps) {
                   ? "اختار تفاصيل رحلتك لعرض الخيارات والأسعار من المنصات المتاحة."
                   : "اكتب تفاصيل رحلتك وسيتابع فريق سفاري استفسارك."}
               </p>
-              {isFlightService ? (
-                <><FlightSearchForm /><div className="service-search-inquiry"><h3>تريد متابعة عرض الطيران؟</h3><p>أرسل بياناتك إلى فريق سفاري ليتابع معك الخيارات والأسعار.</p><InquiryForm service={service} /></div></>
-              ) : isHotelService ? (
+              {isHotelService ? (
                 <><HotelSearchForm /><div className="service-search-inquiry"><h3>تريد متابعة عرض فندق؟</h3><p>أرسل بياناتك إلى فريق سفاري ليتابع معك خيارات الإقامة.</p><InquiryForm service={service} /></div></>
               ) : (
                 <InquiryForm service={service} />
               )}
             </section>
           </div>
-        </section>
+        </section>}
       </main>
       <Footer />
     </>

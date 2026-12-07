@@ -32,7 +32,7 @@ The platform console is separate from each company's workspace and is available 
 
 To hand Safari Travel to a client, invite the client's email under Supabase Dashboard → Authentication → Users and have them accept the invitation and confirm their email. Apply `supabase/migrations/20261207120000_platform_owner_handoff.sql`, then open `/platform/tenants` and use the Safari ownership handoff form with that confirmed email. The change is atomic: the client becomes Safari's active owner, the previous owner becomes an admin in Safari, and the platform-admin account is unchanged. The event is written to the platform audit log.
 
-The exact production Vercel deployment URL resolves to the active `safari-travel` tenant as a temporary default. Preview deployments and unmatched custom domains do not fall back to Safari; each company custom domain must be verified and mapped to its tenant.
+The production Vercel URL resolves to the active `safari-travel` tenant as a temporary default. For a deterministic mapping, set `SAFARI_DEFAULT_HOST` in Vercel → Project Settings → Environment Variables for **Production** to the exact primary `*.vercel.app` hostname (without `https://`), then redeploy. The host must be assigned to this Vercel project. Preview deployments and unmatched custom domains do not fall back to Safari; each company custom domain must be verified and mapped to its tenant.
 
 Apply `supabase/migrations/20261206000000_platform_admin_console.sql` after the previous migrations. Then create and confirm your own Auth user in Supabase Dashboard → Authentication → Users. Bootstrap the first platform administrator from PowerShell:
 

@@ -6,9 +6,10 @@ import type { Service } from "@/lib/types";
 type InquiryFormProps = {
   service: Pick<Service, "slug" | "title">;
   packageId?: string;
+  flightInquiry?: { details: string; destination: string; date: string };
 };
 
-export function InquiryForm({ service, packageId }: InquiryFormProps) {
+export function InquiryForm({ service, packageId, flightInquiry }: InquiryFormProps) {
   const id = useId();
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMessage, setErrorMessage] = useState("");
@@ -32,6 +33,7 @@ export function InquiryForm({ service, packageId }: InquiryFormProps) {
         travel_date: fields.get("date"),
         traveler_count: fields.get("travelers"),
         message: fields.get("message"),
+        flight_details: flightInquiry?.details ?? "",
       }),
     }).catch(() => null);
 
@@ -64,11 +66,11 @@ export function InquiryForm({ service, packageId }: InquiryFormProps) {
         </div>
         <div className="field">
           <label htmlFor={`${id}-destination`}>الوجهة أو تفاصيل الخدمة</label>
-          <input id={`${id}-destination`} name="destination" placeholder="مثال: إسطنبول" />
+          <input id={`${id}-destination`} name="destination" defaultValue={flightInquiry?.destination} placeholder="مثال: إسطنبول" />
         </div>
         <div className="field">
           <label htmlFor={`${id}-date`}>موعد السفر المتوقع</label>
-          <input id={`${id}-date`} name="date" type="date" />
+          <input id={`${id}-date`} name="date" type="date" defaultValue={flightInquiry?.date} />
         </div>
         <div className="field">
           <label htmlFor={`${id}-travelers`}>عدد المسافرين</label>
