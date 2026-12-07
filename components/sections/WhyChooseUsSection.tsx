@@ -1,0 +1,5 @@
+﻿import { SectionHeading } from "@/components/ui/SectionHeading";
+const benefits=[{icon:"◇",title:"اهتمام بالتفاصيل",text:"نستمع إلى احتياجاتك ونساعدك على ترتيب الخيارات المناسبة."},{icon:"⌖",title:"خيارات متعددة",text:"مجموعة خدمات ووجهات لتخطيط رحلة تناسب تطلعاتك."},{icon:"↗",title:"تواصل واضح",text:"نوضح لك خطوات الاستفسار وما يحتاج إلى تأكيد قبل الحجز."},{icon:"♡",title:"مرونة في التخطيط",text:"شاركنا تفضيلاتك لنناقش معك خيارات الرحلة المتاحة."}];
+export function WhyChooseUsSection(){return <section className="section benefits-section" id="about"><div className="container"><SectionHeading eyebrow="لماذا سفاري؟" title="تخطيط مريح يبدأ بفهم احتياجاتك" description="نركز على تجربة واضحة ومساندة عملية من أول استفسار وحتى استكمال إجراءات الحجز."/><div className="grid benefits-grid">{benefits.map(item=><article className="benefit reveal-on-scroll" key={item.title}><span className="icon-box" aria-hidden="true">{item.icon}</span><h3>{item.title}</h3><p>{item.text}</p></article>)}</div></div></section>}
+
+

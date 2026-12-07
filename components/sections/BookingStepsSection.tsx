@@ -1,0 +1,4 @@
+﻿import { SectionHeading } from "@/components/ui/SectionHeading";
+const steps=[{title:"اختر خدمتك",text:"حدد نوع الرحلة أو الخدمة التي تبحث عنها."},{title:"أرسل استفسارك",text:"شارك الوجهة والتفاصيل المبدئية عبر النموذج."},{title:"نراجع التفاصيل",text:"يتواصل معك الفريق لمراجعة الخيارات والتوفر."},{title:"استكمل الحجز",text:"تتم إجراءات الحجز لدى الجهة المسؤولة بعد التأكيد."}];
+export function BookingStepsSection(){return <section className="section" id="steps"><div className="container"><SectionHeading eyebrow="خطوات بسيطة" title="من الفكرة إلى ترتيب الرحلة" description="مسار واضح يساعدك على معرفة ما يحدث في كل مرحلة."/><div className="grid steps-grid">{steps.map((step,index)=><article className="step reveal-on-scroll" key={step.title}><span className="step-number">الخطوة 0{index+1}</span><h3>{step.title}</h3><p>{step.text}</p></article>)}</div></div></section>}
+

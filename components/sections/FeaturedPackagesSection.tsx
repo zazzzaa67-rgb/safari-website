@@ -1,0 +1,3 @@
+﻿import { packages } from "@/lib/data/packages";import { PackageCard } from "@/components/ui/PackageCard";import { SectionHeading } from "@/components/ui/SectionHeading";
+export function FeaturedPackagesSection(){return <section className="section packages-section" id="packages"><div className="container"><SectionHeading eyebrow="أفكار لرحلتك" title="تصورات سفر تلهم خططك" description="أمثلة تعريفية قابلة للتخصيص؛ لا تمثل أسعاراً أو عروضاً مؤكدة، والتوفر يخضع للتحقق عند الاستفسار."/><div className="grid package-grid">{packages.map(item=><PackageCard key={item.title} item={item}/>)}</div></div></section>}
+

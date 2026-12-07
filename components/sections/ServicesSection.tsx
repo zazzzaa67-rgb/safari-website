@@ -1,0 +1,3 @@
+﻿import { services } from "@/lib/data/services";import { SectionHeading } from "@/components/ui/SectionHeading";import { ServiceCard } from "@/components/ui/ServiceCard";
+export function ServicesSection(){return <section className="section services-section" id="services"><div className="container"><SectionHeading eyebrow="خدمات سفاري" title="كل ما تحتاجه لرحلتك في مكان واحد" description="خيارات سفر متنوعة ومساندة في التخطيط، لتبني رحلتك بالطريقة التي تناسبك."/><div className="grid services-grid">{services.map(service=><ServiceCard key={service.title} service={service}/>)}</div></div></section>}
+
