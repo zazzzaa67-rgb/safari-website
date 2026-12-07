@@ -2,6 +2,7 @@ import Link from "next/link";
 import { platformSignOut } from "@/app/platform-login/actions";
 import { requirePlatformAdmin } from "@/lib/server/platform-admin";
 import "./platform.css";
+import "./platform-handoff.css";
 
 const links = [
   ["/platform", "نظرة عامة"],

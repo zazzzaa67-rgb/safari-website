@@ -30,6 +30,10 @@ The dashboard includes visit and inquiry charts, customer inquiry tracking, prog
 
 The platform console is separate from each company's workspace and is available at `/platform`. Platform administrators use `/platform-login`. The console can create tenants, connect each one to an already-confirmed Supabase Auth user as its first owner, activate/deactivate a tenant, and verify custom domains using DNS TXT challenges. It does not provision Auth passwords or expose the Supabase secret key to the browser.
 
+To hand Safari Travel to a client, invite the client's email under Supabase Dashboard → Authentication → Users and have them accept the invitation and confirm their email. Apply `supabase/migrations/20261207120000_platform_owner_handoff.sql`, then open `/platform/tenants` and use the Safari ownership handoff form with that confirmed email. The change is atomic: the client becomes Safari's active owner, the previous owner becomes an admin in Safari, and the platform-admin account is unchanged. The event is written to the platform audit log.
+
+The exact production Vercel deployment URL resolves to the active `safari-travel` tenant as a temporary default. Preview deployments and unmatched custom domains do not fall back to Safari; each company custom domain must be verified and mapped to its tenant.
+
 Apply `supabase/migrations/20261206000000_platform_admin_console.sql` after the previous migrations. Then create and confirm your own Auth user in Supabase Dashboard → Authentication → Users. Bootstrap the first platform administrator from PowerShell:
 
 ```powershell
@@ -41,6 +45,8 @@ Remove-Item Env:BOOTSTRAP_PLATFORM_ADMIN_CONFIRM
 The one-time bootstrap refuses to run if a platform administrator already exists. Sign in through `/login`; platform administrators land on `/platform`. To add a company, first create/confirm its owner's Auth account, then use the companies section. For a domain, add it in the domains section, publish the displayed TXT record in your DNS provider, and select **تحقق من TXT**. DNS hosting/website records still need to point to your hosting provider separately.
 
 After applying the platform console migration, also apply `supabase/migrations/20261207000000_platform_tenant_read_grants.sql`. It grants the server role read access only to the membership and profile columns needed to show company owners; it does not change RLS policies.
+
+Apply `supabase/migrations/20261207120000_platform_owner_handoff.sql` after the platform console and platform tenant read-grants migrations to enable the Safari ownership handoff action.
 
 For a fresh database, apply all migrations in timestamp order. If migrations through `20261204000000_dashboard_media_analytics.sql` are already applied, apply `20261204010000_restore_server_read_grants.sql`, then `20261204020000_package_hotel_room_pricing.sql`. If the server-grants migration is already applied, apply only the package-pricing migration. Do not rerun migrations already recorded as applied or run the original schema migration against an existing database.
 

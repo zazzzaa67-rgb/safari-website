@@ -29,3 +29,35 @@ export async function setTenantStatus(formData: FormData) {
   revalidatePath("/platform");
   revalidatePath("/platform/tenants");
 }
+
+export async function transferTenantOwnership(formData: FormData) {
+  const { admin, userId } = await requirePlatformAdmin();
+  const tenantId = String(formData.get("tenantId") ?? "");
+  const ownerEmail = String(formData.get("ownerEmail") ?? "").trim().toLowerCase();
+  const confirmation = String(formData.get("confirmation") ?? "").trim();
+
+  if (!/^[0-9a-f-]{36}$/i.test(tenantId)) throw new Error("معرّف الشركة غير صالح.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail) || ownerEmail.length > 254) {
+    throw new Error("أدخل بريدًا إلكترونيًا صحيحًا للمالك الجديد.");
+  }
+  if (confirmation !== "تسليم") throw new Error("اكتب كلمة تسليم لتأكيد نقل الملكية.");
+
+  const { error } = await admin.rpc("platform_transfer_tenant_ownership", {
+    p_tenant_id: tenantId,
+    p_new_owner_email: ownerEmail,
+    p_actor_user_id: userId,
+  });
+  if (error) {
+    console.error("[platform:tenants] Ownership handoff failed:", error);
+    if (error.message.includes("No confirmed account")) {
+      throw new Error("لا يوجد حساب مؤكد بهذا البريد. ادعُ العميل من Supabase أولًا، ثم اطلب منه تأكيد بريده.");
+    }
+    if (error.message.includes("already the active company owner")) {
+      throw new Error("هذا المستخدم هو مالك الشركة بالفعل.");
+    }
+    throw new Error("تعذر نقل الملكية. تأكد من تطبيق Migration تسليم الملكية وأن حساب العميل مؤكد.");
+  }
+
+  revalidatePath("/platform");
+  revalidatePath("/platform/tenants");
+}

@@ -5,6 +5,14 @@ function normalizeHost(host: string | null | undefined) {
   return host?.split(",")[0]?.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "") ?? "";
 }
 
+function isSafariVercelDefaultHost(host: string) {
+  if (process.env.VERCEL_ENV !== "production") return false;
+  const vercelHosts = [process.env.VERCEL_PROJECT_PRODUCTION_URL, process.env.VERCEL_URL]
+    .map(normalizeHost)
+    .filter((value) => value.endsWith(".vercel.app"));
+  return vercelHosts.includes(host);
+}
+
 function logResolution(message: string, detail?: string) {
   if (process.env.NODE_ENV !== "production") {
     console.info(`[tenant-resolution] ${message}${detail ? `: ${detail}` : ""}`);
@@ -34,6 +42,19 @@ export async function resolveTenantForHost(hostHeader: string | null | undefined
       if (tenantError) logResolution("verified tenant lookup failed", tenantError.message);
       if (tenant) return tenant;
     }
+  }
+
+  // The production Vercel URL is Safari's temporary/default public URL.
+  // Keep this exact-host fallback out of previews and unknown custom domains.
+  if (host && isSafariVercelDefaultHost(host)) {
+    const { data: tenant, error } = await supabase
+      .from("tenants")
+      .select("id, name, slug")
+      .eq("slug", "safari-travel")
+      .eq("is_active", true)
+      .maybeSingle();
+    if (error) logResolution("production Vercel Safari lookup failed", error.message);
+    return tenant ?? null;
   }
 
   if (process.env.NODE_ENV !== "production" && ["localhost", "127.0.0.1", "::1"].includes(host)) {

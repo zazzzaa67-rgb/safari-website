@@ -1,0 +1,20 @@
+.platform-handoff {
+  margin: 20px 0;
+  padding: 18px;
+  border: 1px solid #f0d8d5;
+  border-radius: 13px;
+  background: #fffaf9;
+}
+
+.platform-handoff h3 {
+  margin: 0 0 6px;
+  color: #8f3730;
+  font-size: 16px;
+}
+
+.platform-handoff > p {
+  margin: 0;
+  color: #65788a;
+  font-size: 13px;
+  line-height: 1.8;
+}
