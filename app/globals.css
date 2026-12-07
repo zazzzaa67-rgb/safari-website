@@ -121,16 +121,20 @@ header:after{content:"";position:absolute;inset-inline:0;bottom:-1px;height:2px;
 @media(max-width:900px){.service-programs-section .live-package-image{height:205px}}
 @media(max-width:560px){.service-programs-section .live-package-image{height:215px}.service-programs-section .package-body{padding:18px}.service-programs-section .package h3{font-size:17px}}
 @media(max-width:1000px){
-  .nav{gap:12px}
+  .nav{position:relative;z-index:30;gap:12px}
   .nav-links,.nav-cta,.nav-login{display:none}
-  .mobile-menu{display:block;position:relative;border:0;background:#edf5ff;color:var(--blue);padding:9px 12px;border-radius:9px;font-size:12px}
+  .mobile-menu{display:block;position:static;border:0;background:#edf5ff;color:var(--blue);padding:9px 12px;border-radius:9px;font-size:12px}
   .mobile-menu summary{list-style:none;cursor:pointer}
   .mobile-menu summary::-webkit-details-marker{display:none}
-  .mobile-menu nav{position:absolute;z-index:20;top:calc(100% + 10px);inset-inline-end:0;left:auto;width:min(260px,calc(100vw - 32px));padding:10px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px #071b3a1a;display:grid;gap:4px}
-  .mobile-menu nav a{padding:10px;border-radius:8px;color:var(--ink);font-size:13px}
+  .mobile-menu nav{position:absolute;z-index:31;top:calc(100% + 8px);inset-inline:0;width:100%;padding:10px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 16px 36px #071b3a20;display:grid;gap:4px}
+  .mobile-menu[open] nav{animation:mobile-menu-drop .18s ease-out both}
+  .mobile-menu nav a{padding:12px;border-radius:9px;color:var(--ink);font-size:14px}
+  .mobile-menu nav a:hover,.mobile-menu nav a:focus-visible{background:#f1f6fd;color:var(--blue);outline:none}
+  @keyframes mobile-menu-drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
   .service-detail-layout{grid-template-columns:1fr;gap:35px}
   .service-detail-copy{padding-top:0}
 }
+@media(max-width:1000px) and (prefers-reduced-motion:reduce){.mobile-menu[open] nav{animation:none}}
 .service-detail-slides{position:absolute;inset:0;z-index:-2;overflow:hidden;background:#102a40}
 .service-detail-photo{z-index:0;object-fit:cover;object-position:center 45%;opacity:0;transform:scale(1.025);transition:opacity 1.3s ease-in-out,transform 4s ease-out}
 .service-detail-photo.is-active{opacity:1;transform:scale(1)}
