@@ -1,9 +1,20 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 export default function Loading() {
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(true), 250);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!visible) return null;
+
   return (
-    <main className="route-loading" role="status" aria-live="polite" aria-busy="true">
-      <span className="route-loading-mark" aria-hidden="true">س</span>
-      <span className="route-loading-spinner" aria-hidden="true" />
-      <span className="route-loading-label">لحظات ونكمل</span>
-    </main>
+    <div className="route-loading" role="status" aria-label="جاري تحميل الصفحة">
+      <span aria-hidden="true" />
+    </div>
   );
 }
