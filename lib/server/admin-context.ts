@@ -1,10 +1,11 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const tenantRoles = ["owner", "admin", "editor", "staff"] as const;
 export type TenantRole = (typeof tenantRoles)[number];
 
-export async function requireActiveMembership(tenantId?: string, allowedRoles?: readonly TenantRole[]) {
+export const requireActiveMembership = cache(async (tenantId?: string, allowedRoles?: readonly TenantRole[]) => {
   const supabase = await createSupabaseServerClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = typeof claims?.claims.sub === "string" ? claims.claims.sub : null;
@@ -30,4 +31,4 @@ export async function requireActiveMembership(tenantId?: string, allowedRoles?: 
   if (tenantError || !tenant) throw new Error("تعذر تحميل بيانات الشركة.");
 
   return { supabase, userId, memberships: memberships ?? [], membership, tenant };
-}
+});

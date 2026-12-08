@@ -101,26 +101,32 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
   const query = await searchParams;
   if (!membership || !tenant) return <section className="workspace-page"><div className="workspace-empty"><h1>لا توجد عضوية للشركة</h1><p>يلزم أن يكون الحساب عضوًا نشطًا في الشركة.</p></div></section>;
   const canEdit = ["owner", "admin", "editor"].includes(membership.role);
-  const [{ data: programs, error }, ] = await Promise.all([
+  const [{ data: programs, error }, { data: portfolioItems, error: portfolioError }] = await Promise.all([
     supabase.from("travel_packages").select("id, slug, package_type, title, summary, description, price_from, currency, duration_days, duration_nights, included_items, excluded_items, is_published, is_featured, created_at, makkah_hotel_name, madinah_hotel_name, visa_country, visa_type, visa_processing_days, visa_requirements")
       .eq("tenant_id", tenant.id).order("created_at", { ascending: false }),
+    supabase.from("portfolio_items").select("id,title,description,image_url,alt_text,is_published,created_at")
+      .eq("tenant_id", tenant.id).order("sort_order").order("created_at", { ascending: false }),
   ]);
   const programIds = (programs ?? []).map((program) => program.id);
-  const { data: photos, error: photoError } = programIds.length
-    ? await supabase.from("package_images").select("id, package_id, image_url, alt_text, sort_order").eq("tenant_id", tenant.id).in("package_id", programIds).order("sort_order")
-    : { data: [], error: null };
-  const [{ data: departures, error: departureError }, { data: itinerary, error: itineraryError }] = programIds.length
+  const [photosResult, departuresResult, itineraryResult, roomPricesResult] = programIds.length
     ? await Promise.all([
+      supabase.from("package_images").select("id, package_id, image_url, alt_text, sort_order")
+        .eq("tenant_id", tenant.id).in("package_id", programIds).order("sort_order"),
       supabase.from("package_departures").select("id, package_id, departure_date, return_date, price, currency, seats_available, is_open, notes")
         .eq("tenant_id", tenant.id).in("package_id", programIds).order("departure_date"),
       supabase.from("package_itinerary_days").select("id, package_id, day_number, title, description")
         .eq("tenant_id", tenant.id).in("package_id", programIds).order("day_number"),
+      supabase.from("package_room_prices").select("package_id, occupancy_type, price")
+        .eq("tenant_id", tenant.id).in("package_id", programIds),
     ])
-    : [{ data: [], error: null }, { data: [], error: null }];
-  const { data: roomPrices, error: roomPricesError } = programIds.length
-    ? await supabase.from("package_room_prices").select("package_id, occupancy_type, price")
-      .eq("tenant_id", tenant.id).in("package_id", programIds)
-    : { data: [], error: null };
+    : [
+      { data: [], error: null }, { data: [], error: null },
+      { data: [], error: null }, { data: [], error: null },
+    ];
+  const { data: photos, error: photoError } = photosResult;
+  const { data: departures, error: departureError } = departuresResult;
+  const { data: itinerary, error: itineraryError } = itineraryResult;
+  const { data: roomPrices, error: roomPricesError } = roomPricesResult;
   const photosByProgram = new Map<string, typeof photos>();
   for (const photo of photos ?? []) photosByProgram.set(photo.package_id, [...(photosByProgram.get(photo.package_id) ?? []), photo]);
   const departuresByProgram = new Map<string, NonNullable<typeof departures>>();
@@ -136,10 +142,6 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
     });
   }
   const notice = errorLabel(typeof query.error === "string" ? query.error : undefined);
-  const { data: portfolioItems, error: portfolioError } = await supabase.from("portfolio_items")
-    .select("id,title,description,image_url,alt_text,is_published,created_at")
-    .eq("tenant_id", tenant.id).order("sort_order").order("created_at", { ascending: false });
-
   return <section className="workspace-page">
     <div className="workspace-page-heading"><div><span className="workspace-overline">محتوى سفاري</span><h1>البرامج والرحلات</h1><p>أنشئ البرامج، حدّث تفاصيلها، وارفع الصور من مكتبة الشركة.</p></div><span className="inquiry-count-badge">{new Intl.NumberFormat("ar-EG").format(programs?.length ?? 0)} برنامج</span></div>
     {notice && <p className="workspace-form-alert" role="alert">{notice}</p>}
