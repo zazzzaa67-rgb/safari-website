@@ -1,8 +1,9 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireActiveMembership } from "@/lib/server/admin-context";
+import { publicTenantContentTag, tenantHostResolutionTag } from "@/lib/server/cache-tags";
 
 function field(formData: FormData, key: string, max: number) {
   return String(formData.get(key) ?? "").trim().slice(0, max);
@@ -49,6 +50,8 @@ export async function updateCompanySettings(formData: FormData) {
   ];
   const { error } = await supabase.from("tenant_settings").upsert(rows, { onConflict: "tenant_id,key" });
   if (error) redirect("/admin/settings?error=save");
+  updateTag(publicTenantContentTag(tenantId));
+  updateTag(tenantHostResolutionTag);
   revalidatePath("/admin/settings");
   revalidatePath("/");
   redirect("/admin/settings?saved=1");
@@ -69,6 +72,7 @@ export async function restoreCompanyBranding(formData: FormData) {
     value: { ...value, primary_color: "#155eef", secondary_color: "#a5824c" },
   }, { onConflict: "tenant_id,key" });
   if (error) redirect("/admin/settings?error=save");
+  updateTag(publicTenantContentTag(tenantId));
   revalidatePath("/admin/settings");
   revalidatePath("/");
   redirect("/admin/settings?reset=1");

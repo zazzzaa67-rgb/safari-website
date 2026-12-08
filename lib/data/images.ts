@@ -1,5 +1,5 @@
 ﻿export const travelImages = {
-  kaaba: "https://images.unsplash.com/photo-1693590614566-1d3ea9ef32f7?auto=format&fit=crop&w=1600&q=85",
+  kaaba: "https://images.unsplash.com/photo-1693590614566-1d3ea9ef32f7?auto=format&fit=crop&w=1440&q=75",
   masjidNight: "https://images.unsplash.com/photo-1716361897615-08458b7b3078?auto=format&fit=crop&w=1200&q=85",
   hotel: "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1000&q=85",
   airplane: "https://images.unsplash.com/photo-1436491865332-7a61a109cc05?auto=format&fit=crop&w=1000&q=85",

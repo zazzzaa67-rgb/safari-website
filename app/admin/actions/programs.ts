@@ -1,9 +1,10 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireActiveMembership } from "@/lib/server/admin-context";
+import { publicTenantContentTag } from "@/lib/server/cache-tags";
 
 const packageTypes = new Set(["hajj", "umrah", "domestic_trip", "visa"]);
 const currencies = new Set(["EGP", "SAR", "AED", "USD", "EUR"]);
@@ -100,7 +101,7 @@ export async function addProgramDeparture(formData: FormData) {
     is_open: formData.get("is_open") === "on", notes: value(formData, "notes", 500),
   });
   if (error) redirect("/admin/programs?error=departure-save");
-  revalidatePath("/admin/programs"); revalidatePath("/");
+  revalidatePath("/admin/programs"); updateTag(publicTenantContentTag(tenantId)); revalidatePath("/");
   redirect("/admin/programs?departure=1");
 }
 
@@ -110,7 +111,7 @@ export async function deleteProgramDeparture(formData: FormData) {
   const { error } = await supabase.from("package_departures").delete()
     .eq("tenant_id", tenantId).eq("package_id", programId).eq("id", departureId);
   if (error) redirect("/admin/programs?error=departure-delete");
-  revalidatePath("/admin/programs"); revalidatePath("/");
+  revalidatePath("/admin/programs"); updateTag(publicTenantContentTag(tenantId)); revalidatePath("/");
   redirect("/admin/programs?departureDeleted=1");
 }
 
@@ -125,7 +126,7 @@ export async function addItineraryDay(formData: FormData) {
     title, description: value(formData, "day_description", 1500),
   });
   if (error) redirect("/admin/programs?error=itinerary-save");
-  revalidatePath("/admin/programs"); revalidatePath("/");
+  revalidatePath("/admin/programs"); updateTag(publicTenantContentTag(tenantId)); revalidatePath("/");
   redirect("/admin/programs?itinerary=1");
 }
 
@@ -135,7 +136,7 @@ export async function deleteItineraryDay(formData: FormData) {
   const { error } = await supabase.from("package_itinerary_days").delete()
     .eq("tenant_id", tenantId).eq("package_id", programId).eq("id", dayId);
   if (error) redirect("/admin/programs?error=itinerary-delete");
-  revalidatePath("/admin/programs"); revalidatePath("/");
+  revalidatePath("/admin/programs"); updateTag(publicTenantContentTag(tenantId)); revalidatePath("/");
   redirect("/admin/programs?itineraryDeleted=1");
 }
 
@@ -193,6 +194,7 @@ export async function createProgram(formData: FormData) {
     redirect("/admin/programs?error=room-prices-save");
   }
   revalidatePath("/admin/programs");
+  updateTag(publicTenantContentTag(tenantId));
   revalidatePath("/");
   redirect("/admin/programs?created=1");
 }
@@ -205,6 +207,7 @@ export async function setProgramPublished(formData: FormData) {
   if (!membership) return;
   await supabase.from("travel_packages").update({ is_published: published }).eq("tenant_id", tenantId).eq("id", programId);
   revalidatePath("/admin/programs");
+  updateTag(publicTenantContentTag(tenantId));
   revalidatePath("/");
 }
 
@@ -256,6 +259,7 @@ export async function updateProgram(formData: FormData) {
   const roomPriceError = await saveRoomPrices(supabase, tenantId, programId, currency, roomPrices);
   if (roomPriceError) redirect("/admin/programs?error=room-prices-save");
   revalidatePath("/admin/programs");
+  updateTag(publicTenantContentTag(tenantId));
   revalidatePath("/");
   redirect("/admin/programs?updated=1");
 }
@@ -282,6 +286,7 @@ export async function deleteProgram(formData: FormData) {
   });
   if (paths.length) await supabase.storage.from("tenant-media").remove(paths);
   revalidatePath("/admin/programs");
+  updateTag(publicTenantContentTag(tenantId));
   revalidatePath("/");
   redirect("/admin/programs?deleted=1");
 }
@@ -305,6 +310,7 @@ export async function deleteProgramPhoto(formData: FormData) {
     await supabase.storage.from("tenant-media").remove([path]);
   }
   revalidatePath("/admin/programs");
+  updateTag(publicTenantContentTag(tenantId));
   revalidatePath("/");
   redirect("/admin/programs?photoDeleted=1");
 }

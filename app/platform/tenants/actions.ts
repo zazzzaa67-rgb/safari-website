@@ -1,7 +1,8 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requirePlatformAdmin } from "@/lib/server/platform-admin";
+import { tenantHostResolutionTag } from "@/lib/server/cache-tags";
 
 export async function createTenant(formData: FormData) {
   const { admin, userId } = await requirePlatformAdmin();
@@ -25,6 +26,7 @@ export async function setTenantStatus(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(tenantId)) throw new Error("معرّف الشركة غير صالح.");
   const { error } = await admin.rpc("platform_set_tenant_active", { p_tenant_id: tenantId, p_is_active: isActive });
   if (error) throw new Error(`تعذر تحديث حالة الشركة: ${error.message}`);
+  updateTag(tenantHostResolutionTag);
   await admin.from("platform_audit_events").insert({ actor_user_id: userId, action: "tenant.status_changed", tenant_id: tenantId, details: { is_active: isActive } });
   revalidatePath("/platform");
   revalidatePath("/platform/tenants");

@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { revalidateTag } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { publicTenantContentTag } from "@/lib/server/cache-tags";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -104,6 +106,7 @@ export async function POST(request: NextRequest) {
         await supabase.storage.from("tenant-media").remove([objectPath]);
         return NextResponse.json({ error: "تعذر حفظ بيانات الصورة. تأكد من تطبيق Migration المعرض." }, { status: 400 });
       }
+      revalidateTag(publicTenantContentTag(tenantId), { expire: 0 });
       return NextResponse.json({ success: true }, { status: 201 });
     }
     const { data: existing } = await supabase.from("package_images").select("sort_order")
@@ -120,6 +123,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "تعذر ربط الصورة بالبرنامج." }, { status: 500 });
     }
 
+    revalidateTag(publicTenantContentTag(tenantId), { expire: 0 });
     return NextResponse.json({ success: true, imageUrl: publicUrl.publicUrl }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "تعذر إكمال رفع الصورة." }, { status: 500 });

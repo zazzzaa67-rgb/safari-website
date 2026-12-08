@@ -4,8 +4,9 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { domainToASCII } from "node:url";
 import { isIP } from "node:net";
 import { resolveTxt } from "node:dns/promises";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { requirePlatformAdmin } from "@/lib/server/platform-admin";
+import { tenantHostResolutionTag } from "@/lib/server/cache-tags";
 
 export type DomainFormState = { error?: string; challenge?: { domain: string; host: string; value: string } };
 export type SimpleFormState = { error?: string; success?: string };
@@ -51,6 +52,7 @@ export async function verifyDomain(_previous: SimpleFormState, formData: FormDat
   const { error } = await admin.rpc("platform_mark_domain_verified", { p_domain_id: domainId, p_verified_token_hash: challenge.token_hash });
   if (error) return { error: `تعذر تثبيت التوثيق: ${error.message}` };
   await admin.from("platform_audit_events").insert({ actor_user_id: userId, action: "domain.verified", tenant_id: domainRow.tenant_id, details: { domain: domainRow.domain, domain_id: domainId } });
+  updateTag(tenantHostResolutionTag);
   revalidatePath("/platform/domains");
   revalidatePath("/platform");
   return { success: `تم توثيق ${domainRow.domain}. وجّه سجلات DNS الخاصة بالاستضافة إلى مزود الاستضافة لإكمال الربط.` };
@@ -64,6 +66,7 @@ export async function deleteDomain(formData: FormData) {
   const { error } = await admin.rpc("platform_delete_domain", { p_domain_id: domainId });
   if (error) throw new Error(`تعذر حذف الدومين: ${error.message}`);
   if (domainRow) await admin.from("platform_audit_events").insert({ actor_user_id: userId, action: "domain.deleted", tenant_id: domainRow.tenant_id, details: { domain: domainRow.domain, domain_id: domainId } });
+  updateTag(tenantHostResolutionTag);
   revalidatePath("/platform/domains");
   revalidatePath("/platform");
 }

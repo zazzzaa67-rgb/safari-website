@@ -12,9 +12,8 @@ import { getPublicTenantProfile } from "@/lib/server/public-content";
 import { ServiceSearchBar } from "@/components/ui/ServiceSearchBar";
 import { MovingTravelGallery } from "@/components/sections/MovingTravelGallery";
 
+import { Suspense } from "react";
 import type { Metadata } from "next";
-
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const tenant = await getPublicTenantProfile();
@@ -24,7 +23,25 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default async function Home() {
-  const [destinations, packages, gallery] = await Promise.all([getPublicDestinations(), getPublicPackages(undefined, 6), getPublicPortfolioImages()]);
-  return <><Navbar /><main><HeroSection /><ServiceSearchBar /><MovingTravelGallery images={gallery} /><ServicesSection /><LiveTravelSections destinations={destinations} packages={packages} /><WhyChooseUsSection /><BookingStepsSection /><FAQSection /><CTASection /></main><Footer /></>;
+async function HomeGallery() {
+  const gallery = await getPublicPortfolioImages();
+  return <MovingTravelGallery images={gallery} />;
+}
+
+async function HomeLiveTravel() {
+  const [destinations, packages] = await Promise.all([getPublicDestinations(), getPublicPackages(undefined, 6)]);
+  return <LiveTravelSections destinations={destinations} packages={packages} />;
+}
+
+function SectionLoadingPlaceholder() {
+  return <div className="home-section-placeholder" aria-hidden="true"><span /><span /><span /></div>;
+}
+
+export default function Home() {
+  return <><Navbar /><main><HeroSection /><ServiceSearchBar />
+    <Suspense fallback={<SectionLoadingPlaceholder />}><HomeGallery /></Suspense>
+    <ServicesSection />
+    <Suspense fallback={<SectionLoadingPlaceholder />}><HomeLiveTravel /></Suspense>
+    <WhyChooseUsSection /><BookingStepsSection /><FAQSection /><CTASection />
+  </main><Footer /></>;
 }
