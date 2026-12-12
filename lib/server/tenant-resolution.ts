@@ -2,7 +2,17 @@ import "server-only";
 import { createSupabaseAdminClient } from "@/lib/server/supabase-admin";
 
 function normalizeHost(host: string | null | undefined) {
-  return host?.split(",")[0]?.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "") ?? "";
+  const rawHost = host?.split(",")[0]?.trim();
+  if (!rawHost) return "";
+  // Accept either a hostname or a full URL in SAFARI_DEFAULT_HOST.
+  try {
+    const candidate = rawHost.includes("://")
+      ? new URL(rawHost).hostname
+      : rawHost.split(/[/?#]/, 1)[0];
+    return candidate.toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+  } catch {
+    return "";
+  }
 }
 
 function isSafariVercelDefaultHost(host: string) {
@@ -19,9 +29,7 @@ function isSafariVercelDefaultHost(host: string) {
 }
 
 function logResolution(message: string, detail?: string) {
-  if (process.env.NODE_ENV !== "production") {
-    console.info(`[tenant-resolution] ${message}${detail ? `: ${detail}` : ""}`);
-  }
+  console.error(`[tenant-resolution] ${message}${detail ? `: ${detail}` : ""}`);
 }
 
 export async function resolveTenantForHost(hostHeader: string | null | undefined) {

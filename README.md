@@ -1,4 +1,4 @@
-﻿## Safari Website
+## Safari Website
 
 Arabic RTL travel website built with Next.js App Router, React, TypeScript, and Tailwind CSS 4. Existing features include the homepage, service detail pages, Ignav flight search, and StayingAPI hotel search.
 
@@ -55,3 +55,17 @@ For a fresh database, apply all migrations in timestamp order. If migrations thr
 - `npm run lint`
 - `npx tsc --noEmit --incremental false`
 - `npm run build`
+
+### Invitation and password setup
+
+Set Supabase Authentication → URL Configuration → Site URL to the deployed Safari URL (for example, `https://safari-website-delta.vercel.app`), not `http://localhost:3000`. Add the production URL and `http://localhost:3000/**` to Redirect URLs for the environments you use.
+
+In Authentication → Email Templates, use the following links so the app verifies Supabase's one-time token on the server and then lets the invited person choose a password:
+
+- **Invite user**: `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=invite">Accept invitation and create your password</a>`
+- **Confirm signup**: `<a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email">Confirm email and create your password</a>`
+
+Replace the confirmation link in each template with the corresponding link above while retaining any surrounding email copy. Then resend the invite/confirmation from Authentication → Users. Old emails keep their old localhost link and must be resent.
+
+The confirmation route validates only supported Supabase OTP types and redirects to a fixed in-app password page. After password setup, an active company member enters the company dashboard; otherwise the user is signed out and sees a notice that an administrator must activate the membership. Password creation does not grant company access or change any role.
+To set a password for an already-confirmed Auth user from a trusted local terminal, run $env:SET_AUTH_USER_PASSWORD_CONFIRM="yes"; npm run auth:set-password -- confirmed-user@example.com; Remove-Item Env:SET_AUTH_USER_PASSWORD_CONFIRM. The script asks for the password twice without echoing it and uses the server-only SUPABASE_SECRET_KEY; it refuses unconfirmed users. Share a temporary password with the user through a secure channel and have them change it after signing in.

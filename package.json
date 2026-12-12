@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "bootstrap:owner": "node scripts/bootstrap-safari-owner.mjs",
+    "auth:set-password": "node scripts/set-auth-user-password.mjs",
     "bootstrap:platform-admin": "node scripts/bootstrap-platform-admin.mjs"
   },
   "dependencies": {

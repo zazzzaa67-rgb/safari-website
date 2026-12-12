@@ -13,6 +13,36 @@ function value(formData: FormData, name: string, max: number) {
   return String(formData.get(name) ?? "").trim().slice(0, max);
 }
 
+export async function createProgramSection(formData: FormData) {
+  const tenantId = value(formData, "tenant_id", 36);
+  const { supabase, membership } = await requireActiveMembership(tenantId, ["owner", "admin", "editor"]);
+  if (!membership) redirect("/admin/programs?error=permission");
+  const name = value(formData, "section_name", 100);
+  const type = value(formData, "section_type", 40);
+  if (name.length < 1 || !packageTypes.has(type)) redirect("/admin/programs?error=section-validation");
+  const { error } = await supabase.from("package_sections").insert({ tenant_id: tenantId, package_type: type, name });
+  if (error) redirect("/admin/programs?error=section-save");
+  revalidatePath("/admin/programs"); updateTag(publicTenantContentTag(tenantId)); revalidatePath("/");
+  redirect("/admin/programs?sectionCreated=1");
+}
+
+export async function deleteProgramSection(formData: FormData) {
+  const tenantId = value(formData, "tenant_id", 36);
+  const sectionId = value(formData, "section_id", 36);
+  const { supabase, membership } = await requireActiveMembership(tenantId, ["owner", "admin", "editor"]);
+  if (!membership) redirect("/admin/programs?error=permission");
+  const { error } = await supabase.from("package_sections").delete().eq("tenant_id", tenantId).eq("id", sectionId);
+  if (error) redirect("/admin/programs?error=section-delete");
+  revalidatePath("/admin/programs"); updateTag(publicTenantContentTag(tenantId)); revalidatePath("/");
+  redirect("/admin/programs?sectionDeleted=1");
+}
+
+async function validSection(supabase: Awaited<ReturnType<typeof requireActiveMembership>>["supabase"], tenantId: string, sectionId: string, type: string) {
+  if (!sectionId) return null;
+  const { data } = await supabase.from("package_sections").select("id").eq("tenant_id", tenantId).eq("id", sectionId).eq("package_type", type).maybeSingle();
+  return data?.id ?? false;
+}
+
 function slugify(title: string) {
   const base = title.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   return `${base || "program"}-${randomUUID().slice(0, 8)}`;
@@ -147,6 +177,7 @@ export async function createProgram(formData: FormData) {
 
   const title = value(formData, "title", 160);
   const type = value(formData, "package_type", 40);
+  const sectionId = await validSection(supabase, tenantId, value(formData, "section_id", 36), type);
   const summary = value(formData, "summary", 500);
   const description = value(formData, "description", 5000);
   const currency = value(formData, "currency", 3);
@@ -157,7 +188,7 @@ export async function createProgram(formData: FormData) {
   const roomPrices = parseRoomPrices(formData);
   const visaProcessingDaysRaw = value(formData, "visa_processing_days", 4);
   const visaProcessingDays = visaProcessingDaysRaw ? Number(visaProcessingDaysRaw) : null;
-  if (title.length < 3 || !packageTypes.has(type) || !currencies.has(currency)
+  if (title.length < 3 || !packageTypes.has(type) || sectionId === false || !currencies.has(currency)
     || (price !== null && (!Number.isFinite(price) || price < 0 || price > 1_000_000_000))
     || (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 365))
     || (visaProcessingDays !== null && (!Number.isInteger(visaProcessingDays) || visaProcessingDays < 1 || visaProcessingDays > 365))
@@ -169,6 +200,7 @@ export async function createProgram(formData: FormData) {
     tenant_id: tenantId,
     slug: slugify(title),
     package_type: type,
+    section_id: sectionId,
     title,
     summary,
     description,
@@ -219,6 +251,7 @@ export async function updateProgram(formData: FormData) {
 
   const title = value(formData, "title", 160);
   const type = value(formData, "package_type", 40);
+  const sectionId = await validSection(supabase, tenantId, value(formData, "section_id", 36), type);
   const summary = value(formData, "summary", 500);
   const description = value(formData, "description", 5000);
   const currency = value(formData, "currency", 3);
@@ -229,7 +262,7 @@ export async function updateProgram(formData: FormData) {
   const roomPrices = parseRoomPrices(formData);
   const visaProcessingDaysRaw = value(formData, "visa_processing_days", 4);
   const visaProcessingDays = visaProcessingDaysRaw ? Number(visaProcessingDaysRaw) : null;
-  if (title.length < 3 || !packageTypes.has(type) || !currencies.has(currency)
+  if (title.length < 3 || !packageTypes.has(type) || sectionId === false || !currencies.has(currency)
     || (price !== null && (!Number.isFinite(price) || price < 0 || price > 1_000_000_000))
     || (duration !== null && (!Number.isInteger(duration) || duration < 1 || duration > 365))
     || (visaProcessingDays !== null && (!Number.isInteger(visaProcessingDays) || visaProcessingDays < 1 || visaProcessingDays > 365))
@@ -239,6 +272,7 @@ export async function updateProgram(formData: FormData) {
 
   const { error } = await supabase.from("travel_packages").update({
     package_type: type,
+    section_id: sectionId,
     title,
     summary,
     description,

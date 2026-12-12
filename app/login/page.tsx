@@ -8,7 +8,8 @@ import { LoginForm } from "./login-form";
 export const metadata = { title: "دخول الإدارة | سفاري" };
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ password_set?: string }> }) {
+  const params = await searchParams;
   if (!getSupabasePublicConfig()) {
     return (
       <main className="auth-page">
@@ -39,6 +40,7 @@ export default async function LoginPage() {
         <p className="eyebrow">مساحة فريق العمل</p>
         <h1 id="login-title">تسجيل الدخول</h1>
         <p className="auth-intro">استخدم حسابًا أضافه مسؤول الشركة. إنشاء الحسابات غير متاح من هذه الصفحة.</p>
+        {params.password_set === "1" && <p className="auth-success-notice" role="status">تم إنشاء كلمة المرور. إذا لم تفتح لوحة الشركة، فمسؤول المنصة يحتاج إلى تفعيل عضويتك أولًا.</p>}
         <LoginForm />
         <Link className="auth-home" href="/platform-login">دخول مسؤول المنصة</Link>
         <Link className="auth-home" href="/">العودة إلى الموقع</Link>

@@ -35,4 +35,6 @@ export type TravelPackage = {
   visaType?: string;
   visaProcessingDays?: number | null;
   visaRequirements?: string[];
+  sectionId?: string | null;
+  sectionName?: string | null;
 };

@@ -31,9 +31,7 @@ const currentTenant = cache(async () => {
     }
     return tenant;
   } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("[public-content] tenant resolution failed", error instanceof Error ? error.message : "Unexpected error");
-    }
+    console.error("[public-content] tenant resolution failed", error instanceof Error ? error.message : "Unexpected error");
     return null;
   }
 });
@@ -123,9 +121,7 @@ function packageImageFallback(type: string) {
 }
 
 function logPublicContentError(operation: string, tenantSlug: string, message: string) {
-  if (process.env.NODE_ENV !== "production") {
-    console.error(`[public-content] ${operation} failed for ${tenantSlug}: ${message}`);
-  }
+  console.error(`[public-content] ${operation} failed for ${tenantSlug}: ${message}`);
 }
 
 export async function getPublicPackages(packageTypes?: string[], limit = 12): Promise<TravelPackage[]> {
@@ -136,7 +132,7 @@ export async function getPublicPackages(packageTypes?: string[], limit = 12): Pr
     const supabase = createSupabaseAdminClient();
     let query = supabase
       .from("travel_packages")
-      .select("id, slug, package_type, title, summary, description, price_from, currency, duration_days, duration_nights, is_published, is_featured, sort_order, created_at, makkah_hotel_name, madinah_hotel_name, visa_country, visa_type, visa_processing_days, visa_requirements")
+      .select("id, slug, package_type, section_id, title, summary, description, price_from, currency, duration_days, duration_nights, is_published, is_featured, sort_order, created_at, makkah_hotel_name, madinah_hotel_name, visa_country, visa_type, visa_processing_days, visa_requirements")
       .eq("tenant_id", tenant.id)
       .eq("is_published", true)
       .neq("package_type", "international_trip")
@@ -168,16 +164,19 @@ export async function getPublicPackages(packageTypes?: string[], limit = 12): Pr
     }
 
     const packageIds = (rows ?? []).map((row) => row.id);
-    const [{ data: images, error: imagesError }, { data: roomPrices, error: roomPricesError }] = packageIds.length
+    const [{ data: images, error: imagesError }, { data: roomPrices, error: roomPricesError }, { data: sections, error: sectionsError }] = packageIds.length
       ? await Promise.all([
         supabase.from("package_images").select("package_id, image_url, alt_text, sort_order")
           .eq("tenant_id", tenant.id).in("package_id", packageIds).order("sort_order", { ascending: true }),
         supabase.from("package_room_prices").select("package_id, occupancy_type, price, currency")
           .eq("tenant_id", tenant.id).in("package_id", packageIds).order("price", { ascending: true }),
+        supabase.from("package_sections").select("id,name").eq("tenant_id", tenant.id),
       ])
-      : [{ data: [], error: null }, { data: [], error: null }];
+      : [{ data: [], error: null }, { data: [], error: null }, { data: [], error: null }];
     if (imagesError) throw imagesError;
     if (roomPricesError) throw roomPricesError;
+    if (sectionsError) throw sectionsError;
+    const sectionNames = new Map((sections ?? []).map((section) => [section.id, section.name]));
     const imageByPackage = new Map<string, string>();
     for (const image of images ?? []) {
       if (!imageByPackage.has(image.package_id)) imageByPackage.set(image.package_id, image.image_url);
@@ -197,6 +196,8 @@ export async function getPublicPackages(packageTypes?: string[], limit = 12): Pr
       return {
         id: row.id,
         slug: row.slug,
+        sectionId: row.section_id,
+        sectionName: row.section_id ? sectionNames.get(row.section_id) ?? null : null,
         title: row.title,
         category: packageTypeLabels[row.package_type] ?? "برنامج سياحي",
         description: row.summary || row.description || "تواصل معنا لمعرفة تفاصيل البرنامج.",
@@ -296,8 +297,14 @@ export async function getPublicPackageBySlug(slug: string) {
       .eq("is_published", true)
       .neq("package_type", "international_trip")
       .maybeSingle();
-    if (error) throw error;
-    if (!data) return null;
+    if (error) {
+      logPublicContentError("getPublicPackageBySlug", tenant.slug, error.message);
+      return null;
+    }
+    if (!data) {
+      logPublicContentError("getPublicPackageBySlug", tenant.slug, `No published package matches slug "${slug}"`);
+      return null;
+    }
     const [imagesResult, itineraryResult, roomPricesResult, departuresResult] = await Promise.all([
       supabase.from("package_images").select("image_url, alt_text, sort_order")
         .eq("tenant_id", tenant.id).eq("package_id", data.id).order("sort_order", { ascending: true }),
@@ -312,15 +319,16 @@ export async function getPublicPackageBySlug(slug: string) {
     const { data: itinerary, error: itineraryError } = itineraryResult;
     const { data: roomPrices, error: roomPricesError } = roomPricesResult;
     const { data: departures, error: departuresError } = departuresResult;
-    if (imagesError || itineraryError || roomPricesError || departuresError) {
-      throw imagesError ?? itineraryError ?? roomPricesError ?? departuresError;
-    }
+    if (imagesError) logPublicContentError("getPublicPackageBySlug images", tenant.slug, imagesError.message);
+    if (itineraryError) logPublicContentError("getPublicPackageBySlug itinerary", tenant.slug, itineraryError.message);
+    if (roomPricesError) logPublicContentError("getPublicPackageBySlug room prices", tenant.slug, roomPricesError.message);
+    if (departuresError) logPublicContentError("getPublicPackageBySlug departures", tenant.slug, departuresError.message);
     return {
       ...data,
-      package_images: images ?? [],
-      package_itinerary_days: itinerary ?? [],
-      package_departures: departures ?? [],
-      package_room_prices: (roomPrices ?? []).map((price) => ({
+      package_images: imagesError ? [] : images ?? [],
+      package_itinerary_days: itineraryError ? [] : itinerary ?? [],
+      package_departures: departuresError ? [] : departures ?? [],
+      package_room_prices: (roomPricesError ? [] : roomPrices ?? []).map((price) => ({
         ...price,
         price: Number(price.price),
         occupancy_type: price.occupancy_type as RoomOccupancyPrice["occupancy_type"],

@@ -1,6 +1,6 @@
 /* eslint-disable @next/next/no-img-element -- tenant image domains vary by customer. */
 import { requireActiveMembership } from "@/lib/server/admin-context";
-import { addItineraryDay, addProgramDeparture, createProgram, deleteItineraryDay, deleteProgram, deleteProgramDeparture, deleteProgramPhoto, setProgramPublished, updateProgram } from "@/app/admin/actions/programs";
+import { addItineraryDay, addProgramDeparture, createProgram, createProgramSection, deleteProgramSection, deleteItineraryDay, deleteProgram, deleteProgramDeparture, deleteProgramPhoto, setProgramPublished, updateProgram } from "@/app/admin/actions/programs";
 import { ProgramPhotoUpload } from "@/components/admin/ProgramPhotoUpload";
 import { DeleteProgramButton } from "@/components/admin/DeleteProgramButton";
 import { PortfolioItemUpload } from "@/components/admin/PortfolioItemUpload";
@@ -61,9 +61,10 @@ type ProgramFormData = {
   visa_requirements?: string[];
 };
 
-function ProgramFields({ program }: { program?: ProgramFormData }) {
+function ProgramFields({ program, sections = [] }: { program?: ProgramFormData & { section_id?: string | null }; sections?: { id: string; name: string; package_type: string }[] }) {
   return <>
     <div className="workspace-form-grid">
+      <label>قسم البرنامج<select name="section_id" defaultValue={program?.section_id ?? ""}><option value="">بدون قسم</option>{sections.map((section) => <option key={section.id} value={section.id}>{section.name} ({typeLabels[section.package_type]})</option>)}</select></label>
       <label>اسم البرنامج<input name="title" required minLength={3} maxLength={160} defaultValue={program?.title ?? ""} placeholder="مثال: عمرة رمضان" /></label>
       <label>نوع البرنامج<select name="package_type" defaultValue={program?.package_type ?? "umrah"}><option value="hajj">حج</option><option value="umrah">عمرة</option><option value="domestic_trip">رحلة داخلية</option><option value="visa">تأشيرة</option>{program?.package_type === "international_trip" && <option value="international_trip" disabled>رحلة دولية قديمة</option>}</select></label>
       <label>السعر يبدأ من<input name="price_from" type="number" min="0" step="0.01" defaultValue={program?.price_from ?? ""} placeholder="اتركه فارغًا لو السعر حسب الطلب" /></label>
@@ -101,11 +102,12 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
   const query = await searchParams;
   if (!membership || !tenant) return <section className="workspace-page"><div className="workspace-empty"><h1>لا توجد عضوية للشركة</h1><p>يلزم أن يكون الحساب عضوًا نشطًا في الشركة.</p></div></section>;
   const canEdit = ["owner", "admin", "editor"].includes(membership.role);
-  const [{ data: programs, error }, { data: portfolioItems, error: portfolioError }] = await Promise.all([
-    supabase.from("travel_packages").select("id, slug, package_type, title, summary, description, price_from, currency, duration_days, duration_nights, included_items, excluded_items, is_published, is_featured, created_at, makkah_hotel_name, madinah_hotel_name, visa_country, visa_type, visa_processing_days, visa_requirements")
+  const [{ data: programs, error }, { data: portfolioItems, error: portfolioError }, { data: sections, error: sectionsError }] = await Promise.all([
+    supabase.from("travel_packages").select("id, slug, package_type, section_id, title, summary, description, price_from, currency, duration_days, duration_nights, included_items, excluded_items, is_published, is_featured, created_at, makkah_hotel_name, madinah_hotel_name, visa_country, visa_type, visa_processing_days, visa_requirements")
       .eq("tenant_id", tenant.id).order("created_at", { ascending: false }),
     supabase.from("portfolio_items").select("id,title,description,image_url,alt_text,is_published,created_at")
       .eq("tenant_id", tenant.id).order("sort_order").order("created_at", { ascending: false }),
+    supabase.from("package_sections").select("id,name,package_type").eq("tenant_id", tenant.id).order("sort_order").order("name"),
   ]);
   const programIds = (programs ?? []).map((program) => program.id);
   const [photosResult, departuresResult, itineraryResult, roomPricesResult] = programIds.length
@@ -145,6 +147,11 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
   return <section className="workspace-page">
     <div className="workspace-page-heading"><div><span className="workspace-overline">محتوى سفاري</span><h1>البرامج والرحلات</h1><p>أنشئ البرامج، حدّث تفاصيلها، وارفع الصور من مكتبة الشركة.</p></div><span className="inquiry-count-badge">{new Intl.NumberFormat("ar-EG").format(programs?.length ?? 0)} برنامج</span></div>
     {notice && <p className="workspace-form-alert" role="alert">{notice}</p>}
+    {query.sectionCreated && <p className="workspace-form-success" role="status">تم إنشاء القسم.</p>}
+    {query.sectionDeleted && <p className="workspace-form-success" role="status">تم حذف القسم وفصل البرامج المرتبطة به.</p>}
+    {query.error === "section-validation" && <p className="workspace-form-alert" role="alert">أدخل اسمًا صحيحًا واختر نوع رحلة صالحًا.</p>}
+    {query.error === "section-save" && <p className="workspace-form-alert" role="alert">تعذر حفظ القسم. قد يكون الاسم مستخدمًا لهذا النوع بالفعل.</p>}
+    {query.error === "section-delete" && <p className="workspace-form-alert" role="alert">تعذر حذف القسم.</p>}
     {query.created && <p className="workspace-form-success" role="status">تم إنشاء البرنامج. يمكنك إضافة الصور ثم نشره.</p>}
     {query.updated && <p className="workspace-form-success" role="status">تم تحديث البرنامج.</p>}
     {query.deleted && <p className="workspace-form-success" role="status">تم حذف البرنامج.</p>}
@@ -153,9 +160,15 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
     {(departureError || itineraryError) && <p className="workspace-form-alert" role="alert">تعذر تحميل مواعيد أو تفاصيل البرامج. تأكد من تطبيق Migration وقواعد RLS.</p>}
     {roomPricesError && <p className="workspace-form-alert" role="alert">تعذر تحميل أسعار التسكين. طبّق Migration الفنادق والأسعار ثم أعد تحميل الصفحة.</p>}
 
+    {canEdit && <section className="workspace-panel program-section-manager"><h2>أقسام البرامج</h2><p>أنشئ أقسامًا لكل نوع رحلة، ثم اختر القسم داخل نموذج البرنامج.</p>
+      {sectionsError && <p className="workspace-form-alert" role="alert">تعذر تحميل الأقسام. تحقق من تطبيق ترحيل أقسام البرامج.</p>}
+      <form action={createProgramSection} className="workspace-data-form"><input type="hidden" name="tenant_id" value={tenant.id} /><div className="workspace-form-grid"><label>اسم القسم<input name="section_name" required minLength={1} maxLength={100} /></label><label>نوع الرحلة<select name="section_type" defaultValue="umrah"><option value="hajj">حج</option><option value="umrah">عمرة</option><option value="domestic_trip">رحلة داخلية</option><option value="visa">تأشيرة</option></select></label></div><button className="workspace-secondary-button" type="submit">إضافة قسم</button></form>
+      {!!sections?.length && <div className="program-admin-list">{sections.map((section) => <div className="program-admin-row" key={section.id}><span>{section.name} · {typeLabels[section.package_type]} · {programs?.filter((p) => p.section_id === section.id).length ?? 0} برنامج</span><form action={deleteProgramSection}><input type="hidden" name="tenant_id" value={tenant.id} /><input type="hidden" name="section_id" value={section.id} /><button className="workspace-secondary-button" type="submit">حذف القسم</button></form></div>)}</div>}
+    </section>}
+
     {canEdit && <details className="workspace-panel program-create-panel" open={!programs?.length}>
       <summary><span><strong>＋ إضافة برنامج جديد</strong><small>أضف الوصف والسعر والمدة، ثم أرفق الصور.</small></span><b>⌄</b></summary>
-      <form action={createProgram} className="workspace-data-form"><input type="hidden" name="tenant_id" value={tenant.id} /><ProgramFields />
+      <form action={createProgram} className="workspace-data-form"><input type="hidden" name="tenant_id" value={tenant.id} /><ProgramFields sections={sections ?? []} />
         <div className="workspace-form-checks"><label><input type="checkbox" name="is_published" /> نشر البرنامج على الموقع</label><label><input type="checkbox" name="is_featured" /> برنامج مميز</label></div>
         <button className="workspace-primary-link" type="submit">حفظ البرنامج</button>
       </form>
@@ -167,7 +180,7 @@ export default async function ProgramsPage({ searchParams }: { searchParams: Pro
           <div className="program-admin-heading"><div><span className="program-type-label">{typeLabels[program.package_type] ?? "برنامج"}</span><h2>{program.title}</h2><p>{program.summary || "لا يوجد وصف مختصر بعد."}</p></div><span className={`program-publish-badge ${program.is_published ? "is-published" : "is-draft"}`}>{program.is_published ? "منشور" : "مسودة"}</span></div>
           <div className="program-admin-meta"><span>{program.price_from === null ? "السعر حسب الطلب" : new Intl.NumberFormat("ar-EG", { style: "currency", currency: program.currency, maximumFractionDigits: 0 }).format(Number(program.price_from))}</span><span>{program.duration_days ? `${program.duration_days} أيام` : "المدة غير محددة"}</span><span>{new Intl.NumberFormat("ar-EG").format(photosByProgram.get(program.id)?.length ?? 0)} صور</span></div>
           {canEdit && <details className="program-edit-details"><summary>تعديل البرنامج والصور</summary>
-            <form action={updateProgram} className="workspace-data-form"><input type="hidden" name="tenant_id" value={tenant.id} /><input type="hidden" name="program_id" value={program.id} /><ProgramFields program={{ ...program, room_prices: roomPricesByProgram.get(program.id) }} /><button className="workspace-secondary-button" type="submit">حفظ التعديلات</button></form>
+            <form action={updateProgram} className="workspace-data-form"><input type="hidden" name="tenant_id" value={tenant.id} /><input type="hidden" name="program_id" value={program.id} /><ProgramFields sections={sections ?? []} program={{ ...program, room_prices: roomPricesByProgram.get(program.id) }} /><button className="workspace-secondary-button" type="submit">حفظ التعديلات</button></form>
             <form action={setProgramPublished} className="program-publish-form"><input type="hidden" name="tenant_id" value={tenant.id} /><input type="hidden" name="program_id" value={program.id} /><input type="hidden" name="is_published" value={program.is_published ? "false" : "true"} /><button className="workspace-secondary-button" type="submit">{program.is_published ? "إيقاف النشر" : "نشر البرنامج"}</button></form>
             <div className="program-photo-grid">{(photosByProgram.get(program.id) ?? []).map((photo) => <div className="program-photo-item" key={photo.id}><div role="img" aria-label={photo.alt_text || program.title} style={{ backgroundImage: `url("${photo.image_url}")` }} /><form action={deleteProgramPhoto}><input type="hidden" name="tenant_id" value={tenant.id} /><input type="hidden" name="photo_id" value={photo.id} /><button type="submit" aria-label="حذف الصورة">×</button></form></div>)}</div>
             <ProgramPhotoUpload tenantId={tenant.id} programId={program.id} />
