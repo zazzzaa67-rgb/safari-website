@@ -26,7 +26,7 @@ export function LiveTravelSections({
     </section>
     <section className="section packages-section" id="packages">
       <div className="container">
-        <SectionHeading eyebrow="وصل حديثًا" title="أحدث الرحلات" description="أحدث برامج الحج والعمرة والرحلات الداخلية والدولية المنشورة من فريق سفاري، مع تفاصيل كل برنامج وصوره." />
+        <SectionHeading eyebrow="وصل حديثًا" title="أحدث الرحلات" description="أحدث برامج الحج والعمرة والرحلات المنشورة من فريق سفاري، مع تفاصيل كل برنامج وصوره." />
         {packages.length
           ? <LivePackageGrid packages={packages} />
           : <p className="public-empty-state">سنعلن هنا عن أحدث الرحلات فور نشرها من فريق سفاري.</p>}

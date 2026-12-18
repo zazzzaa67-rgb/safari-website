@@ -87,7 +87,7 @@ export function InquiryForm({ service, packageId, flightInquiry }: InquiryFormPr
       </button>
       {status === "success" && (
         <p className="inquiry-status" role="status">
-          وصل استفسارك بنجاح، وسيتواصل معك فريق سفاري لتأكيد التفاصيل.
+          وصل استفسارك بنجاح. هنتواصل معاك على رقم الهاتف اللي سجلته لمراجعة التفاصيل والتوفر قبل تأكيد الحجز.
         </p>
       )}
       {status === "error" && <p className="inquiry-error" role="alert">{errorMessage}</p>}

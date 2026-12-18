@@ -2,7 +2,7 @@
 
 export function CTASection() {
   return (
-    <section className="section">
+    <section className="section" id="contact">
       <div className="container">
         <div className="cta">
           <div>
