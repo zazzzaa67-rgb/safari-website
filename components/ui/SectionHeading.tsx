@@ -1,4 +1,6 @@
-﻿export function SectionHeading({
+﻿import { Badge } from "@/components/ui/badge";
+
+export function SectionHeading({
   eyebrow,
   title,
   description,
@@ -9,7 +11,7 @@
 }) {
   return (
     <div className="section-head reveal-on-scroll">
-      <span className="eyebrow">{eyebrow}</span>
+      <Badge variant="secondary" className="eyebrow section-eyebrow">{eyebrow}</Badge>
       <h2>{title}</h2>
       <p>{description}</p>
     </div>

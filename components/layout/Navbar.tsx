@@ -1,6 +1,8 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { navigation } from "@/lib/data/navigation";
 import { getPublicTenantProfile } from "@/lib/server/public-content";
+import { ArrowLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export async function Navbar() {
   const tenant = await getPublicTenantProfile();
@@ -21,9 +23,9 @@ export async function Navbar() {
           ))}
         </nav>
 
-        <Link className="btn btn-primary nav-cta" href="/#services">
-          استكشف الخدمات <span aria-hidden="true">←</span>
-        </Link>
+        <Button asChild className="btn btn-primary nav-cta" size="lg">
+          <Link href="/#services">استكشف الخدمات <ArrowLeft aria-hidden="true" /></Link>
+        </Button>
         <Link className="nav-login" href="/login">دخول الشركات</Link>
 
         <details className="mobile-menu">
