@@ -26,15 +26,12 @@ export async function Navbar() {
         <Button asChild className="btn btn-primary nav-cta" size="lg">
           <Link href="/#services">استكشف الخدمات <ArrowLeft aria-hidden="true" /></Link>
         </Button>
-        <Link className="nav-login" href="/login">دخول الشركات</Link>
-
         <details className="mobile-menu">
           <summary aria-label="فتح قائمة التنقل">القائمة</summary>
           <nav aria-label="التنقل على الهاتف">
             {navigation.map((item) => (
               <Link key={item.label} href={item.href}>{item.label}</Link>
             ))}
-            <Link href="/login">دخول الشركات</Link>
           </nav>
         </details>
       </div>

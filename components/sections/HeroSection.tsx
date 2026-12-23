@@ -1,5 +1,6 @@
-﻿import Image from "next/image";
+import Image from "next/image";
 import { travelImages } from "@/lib/data/images";
+import { ArrowLeft, Headset, Plane, Play, ShieldCheck } from "lucide-react";
 
 export function HeroSection() {
   return (
@@ -13,26 +14,29 @@ export function HeroSection() {
           sizes="100vw"
           className="hero-photo"
         />
-        <div className="hero-overlay" />
-        <div className="hero-glow" />
+        <div className="hero-overlay" aria-hidden="true" />
+        <div className="hero-glow" aria-hidden="true" />
         <div className="container hero-inner">
           <div className="hero-copy">
-            <span className="hero-kicker"><i /> رحلات الحج والعمرة والسفر</span>
-            <h1>رحلتك إلى <span>الطمأنينة</span><br />تبدأ من هنا</h1>
+            <span className="hero-kicker"><ShieldCheck aria-hidden="true" /> رحلتك للحج والعمرة بأمان</span>
+            <h1><span className="hero-heading-first">رحلتك إلى</span><span className="hero-heading-emphasis">الطمأنينة</span><span className="hero-heading-last">تبدأ من هنا</span></h1>
             <p>نرافقك في التخطيط لرحلة تحمل المعنى والراحة، من رحلات الحج والعمرة إلى وجهاتك حول العالم.</p>
             <div className="hero-actions">
               <a className="btn btn-primary" href="#services">
-                اختر خدمتك <span aria-hidden="true">←</span>
+                اختر خدماتك <ArrowLeft aria-hidden="true" />
               </a>
               <a className="hero-text-link" href="#destinations">
-                استكشف الوجهات <span aria-hidden="true">↓</span>
+                <Play aria-hidden="true" fill="currentColor" /> استكشف الوجهات
               </a>
             </div>
-            <div className="hero-note">
-              <span className="hero-note-mark" aria-hidden="true">✦</span>
-              <span>صفحة مستقلة لكل خدمة<br /><small>بالتفاصيل ونموذج الاستفسار</small></span>
-            </div>
           </div>
+        </div>
+        <div className="hero-trust" aria-label="مزايا خدماتنا">
+          <div><ShieldCheck aria-hidden="true" /><span>أمان وموثوقية</span></div>
+          <i aria-hidden="true" />
+          <div><Headset aria-hidden="true" /><span>دعم على مدار الساعة</span></div>
+          <i aria-hidden="true" />
+          <div><Plane aria-hidden="true" /><span>أفضل الأسعار</span></div>
         </div>
         <div className="hero-bottom-line" />
       </div>
